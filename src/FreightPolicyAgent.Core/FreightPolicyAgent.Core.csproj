@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Domain model and ports. No package references on purpose: it must not depend on Azure or Semantic Kernel. -->
+
+</Project>

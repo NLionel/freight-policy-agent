@@ -1,0 +1,7 @@
+@baseUrl = http://localhost:5080
+
+### Liveness (no Azure calls)
+GET {{baseUrl}}/health
+
+### Semantic Kernel -> Azure OpenAI with RBAC (needs the infrastructure deployed)
+GET {{baseUrl}}/diagnostics/model

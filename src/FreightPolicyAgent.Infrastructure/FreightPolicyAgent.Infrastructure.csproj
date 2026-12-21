@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <!-- Brings configuration, DI, options and hosting from the shared framework, without pinning Microsoft.Extensions.* versions -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Azure.Identity" />
+    <PackageReference Include="Azure.Search.Documents" />
+    <PackageReference Include="Microsoft.SemanticKernel" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FreightPolicyAgent.Core\FreightPolicyAgent.Core.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,43 @@
+using Azure.Core;
+using Azure.Identity;
+using Azure.Search.Documents.Indexes;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.SemanticKernel;
+
+namespace FreightPolicyAgent.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddFreightPolicyAgent(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        var options = configuration.GetSection(AzureAIOptions.SectionName).Get<AzureAIOptions>() ?? new AzureAIOptions();
+        AzureAIOptions.EnsureValid(options);
+        services.AddSingleton(options);
+
+        // Keyless: every client gets Entra ID tokens from the same credential
+        TokenCredential credential = CreateCredential();
+        services.AddSingleton(credential);
+
+        // Semantic Kernel: Kernel + chat completion against the Azure OpenAI deployment
+        services.AddKernel();
+        services.AddAzureOpenAIChatCompletion(options.ChatDeployment, options.OpenAiEndpoint, credential);
+
+        // Azure AI Search: index management (ingestion) and queries (RAG)
+        services.AddSingleton(new SearchIndexClient(new Uri(options.SearchEndpoint), credential));
+        services.AddSingleton(sp => sp.GetRequiredService<SearchIndexClient>().GetSearchClient(options.SearchIndexName));
+
+        return services;
+    }
+
+    // Locally this resolves to the Azure CLI login (az login); in Azure it would resolve to a managed identity.
+    // Visual Studio and VS Code are excluded: if they are signed in to another tenant (a work account, for example),
+    // they come first in the chain and return a token these resources reject with 401.
+    private static DefaultAzureCredential CreateCredential() => new(new DefaultAzureCredentialOptions
+    {
+        ExcludeVisualStudioCredential = true,
+        ExcludeVisualStudioCodeCredential = true,
+    });
+}

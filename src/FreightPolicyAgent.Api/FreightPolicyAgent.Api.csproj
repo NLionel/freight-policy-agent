@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!-- Must match AzureAIOptions.UserSecretsId -->
+    <UserSecretsId>freight-policy-agent</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FreightPolicyAgent.Infrastructure\FreightPolicyAgent.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>
