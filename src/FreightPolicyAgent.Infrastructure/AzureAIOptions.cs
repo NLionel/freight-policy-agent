@@ -22,6 +22,10 @@ public sealed class AzureAIOptions
     [Required]
     public string EmbeddingDeployment { get; set; } = string.Empty;
 
+    /// <summary>text-embedding-3-small returns 1536 dimensions; it must match the index vector field.</summary>
+    [Range(256, 3072)]
+    public int EmbeddingDimensions { get; set; } = 1536;
+
     [Required, Url]
     public string SearchEndpoint { get; set; } = string.Empty;
 

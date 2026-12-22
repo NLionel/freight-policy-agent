@@ -1,9 +1,14 @@
+using Azure.AI.OpenAI;
 using Azure.Core;
 using Azure.Identity;
 using Azure.Search.Documents.Indexes;
+using FreightPolicyAgent.Core.Policies;
 using FreightPolicyAgent.Core.Rating;
 using FreightPolicyAgent.Core.Tracking;
+using FreightPolicyAgent.Infrastructure.AI;
 using FreightPolicyAgent.Infrastructure.Data;
+using FreightPolicyAgent.Infrastructure.Ingestion;
+using FreightPolicyAgent.Infrastructure.Search;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.SemanticKernel;
@@ -31,6 +36,12 @@ public static class DependencyInjection
         // Azure AI Search: index management (ingestion) and queries (RAG)
         services.AddSingleton(new SearchIndexClient(new Uri(options.SearchEndpoint), credential));
         services.AddSingleton(sp => sp.GetRequiredService<SearchIndexClient>().GetSearchClient(options.SearchIndexName));
+
+        // Embeddings (Azure OpenAI SDK), hybrid retrieval and ingestion
+        services.AddSingleton(new AzureOpenAIClient(new Uri(options.OpenAiEndpoint), credential));
+        services.AddSingleton<ITextEmbedder, AzureOpenAITextEmbedder>();
+        services.AddSingleton<IPolicyRetriever, AzureSearchPolicyRetriever>();
+        services.AddSingleton<PolicyIngestionService>();
 
         return services;
     }
