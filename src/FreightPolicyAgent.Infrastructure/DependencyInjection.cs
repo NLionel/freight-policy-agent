@@ -8,6 +8,7 @@ using FreightPolicyAgent.Core.Tracking;
 using FreightPolicyAgent.Infrastructure.AI;
 using FreightPolicyAgent.Infrastructure.Data;
 using FreightPolicyAgent.Infrastructure.Ingestion;
+using FreightPolicyAgent.Infrastructure.Rag;
 using FreightPolicyAgent.Infrastructure.Search;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,6 +43,7 @@ public static class DependencyInjection
         services.AddSingleton<ITextEmbedder, AzureOpenAITextEmbedder>();
         services.AddSingleton<IPolicyRetriever, AzureSearchPolicyRetriever>();
         services.AddSingleton<PolicyIngestionService>();
+        services.AddSingleton<IPolicyQuestionAnswerer, PolicyQuestionAnswerer>();
 
         return services;
     }

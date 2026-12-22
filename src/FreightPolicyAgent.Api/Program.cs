@@ -1,3 +1,5 @@
+using FreightPolicyAgent.Api;
+using FreightPolicyAgent.Core.Policies;
 using FreightPolicyAgent.Infrastructure;
 using Microsoft.SemanticKernel;
 using Microsoft.SemanticKernel.ChatCompletion;
@@ -13,6 +15,21 @@ var app = builder.Build();
 app.UseExceptionHandler();
 
 app.MapGet("/health", () => TypedResults.Ok(new { status = "ok" }));
+
+// RAG: answers policy questions with citations to the retrieved sections
+app.MapPost("/ask", async (AskRequest request, IPolicyQuestionAnswerer answerer, CancellationToken cancellationToken) =>
+{
+    if (string.IsNullOrWhiteSpace(request.Question) || request.Question.Length > AskRequest.MaxQuestionLength)
+    {
+        return Results.ValidationProblem(new Dictionary<string, string[]>
+        {
+            ["question"] = [$"Required, up to {AskRequest.MaxQuestionLength} characters."],
+        });
+    }
+
+    var answer = await answerer.AskAsync(request.Question, cancellationToken);
+    return Results.Ok(AskResponse.From(answer));
+});
 
 if (app.Environment.IsDevelopment())
 {
