@@ -91,34 +91,4 @@ public class RagTests
         Assert.Equal(AuthorRole.System, history[0].Role);
         Assert.Contains("POL-005-visible-and-concealed-damage", history[1].Content);
     }
-
-    private sealed class FakeRetriever(IReadOnlyList<PolicyPassage> passages) : IPolicyRetriever
-    {
-        public Task<IReadOnlyList<PolicyPassage>> SearchAsync(string query, int top = 3, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<PolicyPassage>>(passages.Take(top).ToList());
-    }
-
-    private sealed class FakeChatCompletion(string reply) : IChatCompletionService
-    {
-        public List<ChatHistory> Histories { get; } = [];
-
-        public IReadOnlyDictionary<string, object?> Attributes { get; } = new Dictionary<string, object?>();
-
-        public Task<IReadOnlyList<ChatMessageContent>> GetChatMessageContentsAsync(
-            ChatHistory chatHistory,
-            PromptExecutionSettings? executionSettings = null,
-            Kernel? kernel = null,
-            CancellationToken cancellationToken = default)
-        {
-            Histories.Add(chatHistory);
-            return Task.FromResult<IReadOnlyList<ChatMessageContent>>([new ChatMessageContent(AuthorRole.Assistant, reply)]);
-        }
-
-        public IAsyncEnumerable<StreamingChatMessageContent> GetStreamingChatMessageContentsAsync(
-            ChatHistory chatHistory,
-            PromptExecutionSettings? executionSettings = null,
-            Kernel? kernel = null,
-            CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-    }
 }

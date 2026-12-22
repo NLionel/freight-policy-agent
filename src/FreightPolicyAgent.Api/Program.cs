@@ -1,4 +1,5 @@
 using FreightPolicyAgent.Api;
+using FreightPolicyAgent.Core.Agent;
 using FreightPolicyAgent.Core.Policies;
 using FreightPolicyAgent.Infrastructure;
 using Microsoft.SemanticKernel;
@@ -9,6 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddProblemDetails();
 builder.Services.AddFreightPolicyAgent(builder.Configuration);
 builder.Services.AddTmsData(builder.Configuration);
+builder.Services.AddFreightAgent();
 
 var app = builder.Build();
 
@@ -29,6 +31,19 @@ app.MapPost("/ask", async (AskRequest request, IPolicyQuestionAnswerer answerer,
 
     var answer = await answerer.AskAsync(request.Question, cancellationToken);
     return Results.Ok(AskResponse.From(answer));
+});
+
+// Agent: the model chooses among get_quote, track_shipment and search_policies. Stateless: the client sends the history.
+app.MapPost("/chat", async (ChatRequest request, IFreightAgent agent, CancellationToken cancellationToken) =>
+{
+    var errors = request.Validate();
+    if (errors.Count > 0)
+    {
+        return Results.ValidationProblem(errors);
+    }
+
+    var reply = await agent.ChatAsync(request.Message, request.ToTurns(), cancellationToken);
+    return Results.Ok(ChatResponse.From(reply));
 });
 
 if (app.Environment.IsDevelopment())

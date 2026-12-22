@@ -2,9 +2,11 @@ using Azure.AI.OpenAI;
 using Azure.Core;
 using Azure.Identity;
 using Azure.Search.Documents.Indexes;
+using FreightPolicyAgent.Core.Agent;
 using FreightPolicyAgent.Core.Policies;
 using FreightPolicyAgent.Core.Rating;
 using FreightPolicyAgent.Core.Tracking;
+using FreightPolicyAgent.Infrastructure.Agent;
 using FreightPolicyAgent.Infrastructure.AI;
 using FreightPolicyAgent.Infrastructure.Data;
 using FreightPolicyAgent.Infrastructure.Ingestion;
@@ -60,6 +62,13 @@ public static class DependencyInjection
         services.AddSingleton<RateCalculator>();
         services.AddSingleton<IShipmentRepository>(new JsonShipmentRepository(TmsDataLoader.LoadShipments(rootPath)));
 
+        return services;
+    }
+
+    /// <summary>Tool-calling agent. Needs AddFreightPolicyAgent and AddTmsData.</summary>
+    public static IServiceCollection AddFreightAgent(this IServiceCollection services)
+    {
+        services.AddTransient<IFreightAgent, FreightAgent>();
         return services;
     }
 
