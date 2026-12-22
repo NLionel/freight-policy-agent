@@ -1,0 +1,45 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up .NET (version from global.json)
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore FreightPolicyAgent.slnx
+
+      - name: Build
+        run: dotnet build FreightPolicyAgent.slnx --configuration Release --no-restore
+
+      # Unit tests only: fakes replace Azure, so no credentials are needed
+      - name: Test
+        run: dotnet test FreightPolicyAgent.slnx --configuration Release --no-build --verbosity normal
+
+  validate-infra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # Compiles and lints the Bicep template; nothing is deployed
+      - name: Build Bicep
+        run: az bicep build --file infra/main.bicep --stdout > /dev/null
