@@ -1,0 +1,117 @@
+[
+  {
+    "proNumber": "CF-1001",
+    "status": "Delivered",
+    "origin": { "city": "Dallas", "state": "TX", "postalCode": "75201" },
+    "destination": { "city": "Atlanta", "state": "GA", "postalCode": "30303" },
+    "handlingUnits": 3,
+    "weightLb": 1850,
+    "freightClass": 70,
+    "serviceLevel": "Standard",
+    "accessorials": [],
+    "pickupDate": "2026-12-08",
+    "estimatedDelivery": "2026-12-11",
+    "deliveredAt": "2026-12-11T14:20:00-05:00",
+    "events": [
+      { "timestamp": "2026-12-08T15:40:00-06:00", "status": "PickedUp", "location": "Dallas, TX", "description": "Picked up from shipper" },
+      { "timestamp": "2026-12-09T22:10:00-06:00", "status": "InTransit", "location": "Shreveport, LA", "description": "Departed linehaul terminal" },
+      { "timestamp": "2026-12-11T07:30:00-05:00", "status": "OutForDelivery", "location": "Atlanta, GA", "description": "Out for delivery" },
+      { "timestamp": "2026-12-11T14:20:00-05:00", "status": "Delivered", "location": "Atlanta, GA", "description": "Delivered, signed by M. Rivera, no exceptions" }
+    ]
+  },
+  {
+    "proNumber": "CF-1002",
+    "status": "InTransit",
+    "origin": { "city": "Chicago", "state": "IL", "postalCode": "60607" },
+    "destination": { "city": "Denver", "state": "CO", "postalCode": "80216" },
+    "handlingUnits": 1,
+    "weightLb": 640,
+    "freightClass": 100,
+    "serviceLevel": "Standard",
+    "accessorials": [ "LIFTGATE_DELIVERY" ],
+    "pickupDate": "2026-12-17",
+    "estimatedDelivery": "2026-12-22",
+    "deliveredAt": null,
+    "events": [
+      { "timestamp": "2026-12-17T13:05:00-06:00", "status": "PickedUp", "location": "Chicago, IL", "description": "Picked up from shipper" },
+      { "timestamp": "2026-12-18T04:45:00-06:00", "status": "InTransit", "location": "Chicago, IL", "description": "Departed origin terminal" },
+      { "timestamp": "2026-12-19T18:20:00-06:00", "status": "InTransit", "location": "Omaha, NE", "description": "Arrived at linehaul terminal" }
+    ]
+  },
+  {
+    "proNumber": "CF-1003",
+    "status": "OutForDelivery",
+    "origin": { "city": "Newark", "state": "NJ", "postalCode": "07105" },
+    "destination": { "city": "Boston", "state": "MA", "postalCode": "02118" },
+    "handlingUnits": 5,
+    "weightLb": 4200,
+    "freightClass": 55,
+    "serviceLevel": "Guaranteed",
+    "accessorials": [ "APPOINTMENT" ],
+    "pickupDate": "2026-12-18",
+    "estimatedDelivery": "2026-12-21",
+    "deliveredAt": null,
+    "events": [
+      { "timestamp": "2026-12-18T11:15:00-05:00", "status": "PickedUp", "location": "Newark, NJ", "description": "Picked up from shipper" },
+      { "timestamp": "2026-12-18T23:50:00-05:00", "status": "InTransit", "location": "Newark, NJ", "description": "Departed origin terminal" },
+      { "timestamp": "2026-12-21T08:10:00-05:00", "status": "OutForDelivery", "location": "Boston, MA", "description": "Out for delivery, appointment 2:00 p.m." }
+    ]
+  },
+  {
+    "proNumber": "CF-1004",
+    "status": "Delivered",
+    "origin": { "city": "Phoenix", "state": "AZ", "postalCode": "85009" },
+    "destination": { "city": "Los Angeles", "state": "CA", "postalCode": "90058" },
+    "handlingUnits": 2,
+    "weightLb": 980,
+    "freightClass": 85,
+    "serviceLevel": "Standard",
+    "accessorials": [],
+    "pickupDate": "2026-12-11",
+    "estimatedDelivery": "2026-12-15",
+    "deliveredAt": "2026-12-15T10:45:00-08:00",
+    "events": [
+      { "timestamp": "2026-12-11T14:30:00-07:00", "status": "PickedUp", "location": "Phoenix, AZ", "description": "Picked up from shipper" },
+      { "timestamp": "2026-12-12T21:00:00-07:00", "status": "InTransit", "location": "Phoenix, AZ", "description": "Departed origin terminal" },
+      { "timestamp": "2026-12-15T07:20:00-08:00", "status": "OutForDelivery", "location": "Los Angeles, CA", "description": "Out for delivery" },
+      { "timestamp": "2026-12-15T10:45:00-08:00", "status": "Delivered", "location": "Los Angeles, CA", "description": "Delivered with exception: 1 pallet visibly damaged (crushed corner), noted on delivery receipt" }
+    ]
+  },
+  {
+    "proNumber": "CF-1005",
+    "status": "Exception",
+    "origin": { "city": "Memphis", "state": "TN", "postalCode": "38118" },
+    "destination": { "city": "Columbus", "state": "OH", "postalCode": "43219" },
+    "handlingUnits": 1,
+    "weightLb": 720,
+    "freightClass": 125,
+    "serviceLevel": "Standard",
+    "accessorials": [],
+    "pickupDate": "2026-12-14",
+    "estimatedDelivery": "2026-12-17",
+    "deliveredAt": null,
+    "events": [
+      { "timestamp": "2026-12-14T16:10:00-06:00", "status": "PickedUp", "location": "Memphis, TN", "description": "Picked up from shipper" },
+      { "timestamp": "2026-12-15T20:30:00-06:00", "status": "InTransit", "location": "Memphis, TN", "description": "Departed origin terminal" },
+      { "timestamp": "2026-12-17T09:40:00-05:00", "status": "OutForDelivery", "location": "Columbus, OH", "description": "Out for delivery" },
+      { "timestamp": "2026-12-17T11:15:00-05:00", "status": "Exception", "location": "Columbus, OH", "description": "Delivery attempted: consignee has no dock and requires a liftgate, not requested on the BOL. Shipment returned to Columbus terminal" }
+    ]
+  },
+  {
+    "proNumber": "CF-1006",
+    "status": "Booked",
+    "origin": { "city": "Seattle", "state": "WA", "postalCode": "98108" },
+    "destination": { "city": "Portland", "state": "OR", "postalCode": "97218" },
+    "handlingUnits": 1,
+    "weightLb": 300,
+    "freightClass": 150,
+    "serviceLevel": "Standard",
+    "accessorials": [ "HAZMAT" ],
+    "pickupDate": "2026-12-22",
+    "estimatedDelivery": "2026-12-24",
+    "deliveredAt": null,
+    "events": [
+      { "timestamp": "2026-12-21T10:00:00-08:00", "status": "Booked", "location": "Seattle, WA", "description": "Pickup scheduled. Contains UN1263 paint, class 3, packing group II" }
+    ]
+  }
+]

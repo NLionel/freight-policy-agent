@@ -22,4 +22,9 @@
     <ProjectReference Include="..\..\src\FreightPolicyAgent.Infrastructure\FreightPolicyAgent.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Sample data (repo root /data) copied next to the binaries -->
+    <None Include="$(MSBuildThisFileDirectory)..\..\data\**\*" Link="data\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

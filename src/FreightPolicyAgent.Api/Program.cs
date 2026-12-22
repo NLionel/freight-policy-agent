@@ -6,6 +6,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails();
 builder.Services.AddFreightPolicyAgent(builder.Configuration);
+builder.Services.AddTmsData(builder.Configuration);
 
 var app = builder.Build();
 

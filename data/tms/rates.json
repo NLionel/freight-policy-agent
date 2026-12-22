@@ -1,0 +1,46 @@
+{
+  "currency": "USD",
+  "minimumCharge": 145.00,
+  "fuelSurchargePercent": 28.5,
+  "guaranteedSurchargePercent": 22,
+  "maxWeightLb": 10000,
+  "maxHandlingUnits": 6,
+  "quoteValidityDays": 7,
+  "zoneBands": [
+    { "zoneDistance": 0, "baseRatePerCwt": 18.50, "transitDaysMin": 1, "transitDaysMax": 2 },
+    { "zoneDistance": 1, "baseRatePerCwt": 24.00, "transitDaysMin": 2, "transitDaysMax": 3 },
+    { "zoneDistance": 2, "baseRatePerCwt": 29.50, "transitDaysMin": 3, "transitDaysMax": 4 },
+    { "zoneDistance": 3, "baseRatePerCwt": 35.00, "transitDaysMin": 4, "transitDaysMax": 5 },
+    { "zoneDistance": 4, "baseRatePerCwt": 41.00, "transitDaysMin": 5, "transitDaysMax": 6 }
+  ],
+  "classMultipliers": [
+    { "freightClass": 50, "multiplier": 1.00 },
+    { "freightClass": 55, "multiplier": 1.08 },
+    { "freightClass": 60, "multiplier": 1.16 },
+    { "freightClass": 65, "multiplier": 1.25 },
+    { "freightClass": 70, "multiplier": 1.33 },
+    { "freightClass": 77.5, "multiplier": 1.45 },
+    { "freightClass": 85, "multiplier": 1.58 },
+    { "freightClass": 92.5, "multiplier": 1.70 },
+    { "freightClass": 100, "multiplier": 1.85 },
+    { "freightClass": 110, "multiplier": 2.00 },
+    { "freightClass": 125, "multiplier": 2.25 },
+    { "freightClass": 150, "multiplier": 2.65 },
+    { "freightClass": 175, "multiplier": 3.00 },
+    { "freightClass": 200, "multiplier": 3.40 },
+    { "freightClass": 250, "multiplier": 4.10 },
+    { "freightClass": 300, "multiplier": 4.80 },
+    { "freightClass": 400, "multiplier": 6.00 },
+    { "freightClass": 500, "multiplier": 7.20 }
+  ],
+  "accessorials": [
+    { "code": "LIFTGATE_PICKUP", "name": "Liftgate at pickup", "fee": 85.00 },
+    { "code": "LIFTGATE_DELIVERY", "name": "Liftgate at delivery", "fee": 85.00 },
+    { "code": "RESIDENTIAL_DELIVERY", "name": "Residential delivery", "fee": 110.00 },
+    { "code": "INSIDE_DELIVERY", "name": "Inside delivery", "fee": 95.00 },
+    { "code": "LIMITED_ACCESS", "name": "Limited-access location", "fee": 90.00 },
+    { "code": "APPOINTMENT", "name": "Delivery appointment", "fee": 35.00 },
+    { "code": "NOTIFY_BEFORE_DELIVERY", "name": "Notify before delivery", "fee": 15.00 },
+    { "code": "HAZMAT", "name": "Hazardous materials handling", "fee": 65.00 }
+  ]
+}

@@ -1,6 +1,9 @@
 using Azure.Core;
 using Azure.Identity;
 using Azure.Search.Documents.Indexes;
+using FreightPolicyAgent.Core.Rating;
+using FreightPolicyAgent.Core.Tracking;
+using FreightPolicyAgent.Infrastructure.Data;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.SemanticKernel;
@@ -28,6 +31,21 @@ public static class DependencyInjection
         // Azure AI Search: index management (ingestion) and queries (RAG)
         services.AddSingleton(new SearchIndexClient(new Uri(options.SearchEndpoint), credential));
         services.AddSingleton(sp => sp.GetRequiredService<SearchIndexClient>().GetSearchClient(options.SearchIndexName));
+
+        return services;
+    }
+
+    /// <summary>Sample TMS data and the rating engine. Files are read once at startup: invalid data fails fast.</summary>
+    public static IServiceCollection AddTmsData(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        var rootPath = configuration[TmsDataLoader.ConfigurationKey] ?? TmsDataLoader.DefaultRootPath;
+
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(TmsDataLoader.LoadRateTable(rootPath));
+        services.AddSingleton<RateCalculator>();
+        services.AddSingleton<IShipmentRepository>(new JsonShipmentRepository(TmsDataLoader.LoadShipments(rootPath)));
 
         return services;
     }
