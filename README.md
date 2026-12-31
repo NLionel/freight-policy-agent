@@ -7,7 +7,7 @@ A customer-support AI for a (fictitious) LTL freight carrier, built with **.NET 
 - `POST /ask` answers policy questions with **retrieval-augmented generation (RAG)** and returns **citations** to the policy sections it used.
 - `POST /chat` is a **tool-calling agent**: the model decides when to price a shipment, track it or search the policies, and combines the results.
 
-It runs **without API keys** (Microsoft Entra ID + Azure RBAC), its infrastructure is code (Bicep), and the answers go through **guardrails**: citations are checked against what was actually retrieved, and the agent has a step limit.
+It runs **without API keys** (Microsoft Entra ID + Azure RBAC), its infrastructure is code (Bicep), and the answers go through **guardrails**: citations are checked against what was actually retrieved, and the agent has a step limit. Every turn is **traced with OpenTelemetry**, with its tokens and estimated cost.
 
 ## Demo
 
@@ -98,6 +98,20 @@ flowchart LR
 - **Prompt-injection defenses.** Excerpts and questions are delimited and escaped, and the system prompt treats them as data.
 - **Data tests.** Prices appear both in the rate table (quote tool) and in the policies (RAG). A test keeps both sources consistent, so the model is never grounded on contradicting facts.
 
+**Observability and cost**
+- **One trace per request.** OpenTelemetry traces, metrics and logs go out over OTLP. A turn has child spans for retrieval, embeddings, each model call and each tool.
+- **Usage of the whole turn.** An agent turn makes several model requests. Semantic Kernel leaves the usage of each intermediate one in the chat history, so the turn adds them all up, plus the query embeddings. Turns that fail halfway still report what they spent.
+- **Estimated cost.** `usage` and `estimatedCostUsd` are in every response and span. Prices are configuration (`Pricing` in `appsettings.json`), with their source and date. Cached input has its own price, and reasoning tokens are already part of the output. If a price is missing, the cost is `null`, never a partial amount.
+- **No customer text in the telemetry.** Prompts, questions, answers, search queries and tool arguments are not exported. Semantic Kernel's sensitive switch stays off, but that was not enough: when a tool fails, it copies the exception message, which can quote an argument, to the log and to the span status. Both are redacted, and tests cover it.
+
+## Telemetry
+
+One `/chat` turn against Azure, in the Aspire dashboard. It took three model requests and two tools: 3,784 input tokens, 493 output tokens and about USD 0.0019. Looking only at the last request would have shown 1,620 input tokens, less than half.
+
+![Trace of a /chat turn: model calls, tools, retrieval and embeddings, with the tokens and estimated cost of the whole turn](docs/images/trace-chat.png)
+
+![Metrics of the app: estimated cost, turn duration and tokens](docs/images/metrics.png)
+
 ## What I learned from testing it
 
 The question *"My pallet arrived crushed. What should I do?"* exposed a retrieval gap. BM25 weighs "pallet" heavily, so the top 5 results were packaging rules. The section the customer needs, which says to note visible damage on the delivery receipt, was not among them. Through `/ask` the model answered correctly from what it received, but that was not the most useful answer.
@@ -121,26 +135,31 @@ az login
 dotnet run --project src/FreightPolicyAgent.Ingest
 dotnet run --project src/FreightPolicyAgent.Ingest -- search "how long do I have to file a damage claim"
 
-# 3. API on http://localhost:5080 (requests in FreightPolicyAgent.Api.http)
+# 3. Optional: traces, metrics and logs on http://localhost:18888 (needs Docker)
+./infra/dashboard.ps1
+
+# 4. API on http://localhost:5080 (requests in FreightPolicyAgent.Api.http)
 dotnet run --project src/FreightPolicyAgent.Api
 
-# 4. Clean up: deletes and purges everything
+# 5. Clean up: deletes and purges everything
 ./infra/destroy.ps1
 ```
 
 `dotnet test` runs everywhere without Azure.
 
-**Cost.** Indexing the 8 policies (38 sections) used 2,935 embedding tokens. A `/ask` request uses about 600-800 input and 200-500 output tokens. AI Search Free has no hourly cost, and the models are billed per token.
+**Telemetry.** `launchSettings.json` points `OTEL_EXPORTER_OTLP_ENDPOINT` to the local dashboard. Without that variable nothing is exported. Any OTLP backend works by changing it. For Application Insights, Microsoft documents its own [OpenTelemetry distro](https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-enable?tabs=aspnetcore); this repo does not include or test it, and the redaction in `src/FreightPolicyAgent.Api/Telemetry` would have to be kept in front of that exporter.
+
+**Cost.** Indexing the 8 policies (38 sections) used 2,935 embedding tokens. A `/ask` request uses about 600-800 input and 200-500 output tokens. At the prices in `appsettings.json` that is roughly USD 0.0006-0.0012 per `/ask`. AI Search Free has no hourly cost, and the models are billed per token.
 
 ## Limitations
 
 - All data is fictitious and the tariff is simplified (see [`data/README.md`](data/README.md)).
 - The API has no authentication; it is meant to run locally. A deployment would add Entra ID authentication or API Management in front.
-- The agent reports token usage for its last model request only; usage across all requests of a turn comes with the telemetry below.
+- Costs are estimates at list prices, not the Azure bill.
+- Azure retires gpt-5-mini 2025-08-07 on [July 13, 2027](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule).
 - AI Search Free has no semantic ranker.
 
 ## Next steps
 
-- **Observability and cost:** OpenTelemetry traces for every model and tool call, with tokens and estimated cost per request (Aspire dashboard locally, Application Insights in Azure).
 - **Evaluation:** a golden set of questions with expected citations, to measure retrieval recall and answer quality before tuning anything (for example, the vector weight in hybrid search).
 - **Deployment:** App Service with a managed identity, reusing the same role assignments.
