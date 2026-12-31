@@ -19,6 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\FreightPolicyAgent.Api\FreightPolicyAgent.Api.csproj" />
     <ProjectReference Include="..\..\src\FreightPolicyAgent.Infrastructure\FreightPolicyAgent.Infrastructure.csproj" />
   </ItemGroup>
 

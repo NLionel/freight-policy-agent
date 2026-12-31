@@ -1,4 +1,5 @@
 using Azure.AI.OpenAI;
+using FreightPolicyAgent.Infrastructure.Telemetry;
 using OpenAI.Embeddings;
 
 namespace FreightPolicyAgent.Infrastructure.AI;
@@ -14,6 +15,7 @@ public interface ITextEmbedder
 public sealed class AzureOpenAITextEmbedder : ITextEmbedder
 {
     private readonly EmbeddingClient _client;
+    private readonly string _deployment;
     private readonly int _dimensions;
 
     public AzureOpenAITextEmbedder(AzureOpenAIClient client, AzureAIOptions options)
@@ -22,6 +24,7 @@ public sealed class AzureOpenAITextEmbedder : ITextEmbedder
         ArgumentNullException.ThrowIfNull(options);
 
         _client = client.GetEmbeddingClient(options.EmbeddingDeployment);
+        _deployment = options.EmbeddingDeployment;
         _dimensions = options.EmbeddingDimensions;
     }
 
@@ -29,13 +32,23 @@ public sealed class AzureOpenAITextEmbedder : ITextEmbedder
     {
         ArgumentNullException.ThrowIfNull(inputs);
 
-        OpenAIEmbeddingCollection embeddings = await _client.GenerateEmbeddingsAsync(
-            inputs,
-            new EmbeddingGenerationOptions { Dimensions = _dimensions },
-            cancellationToken);
+        using var activity = FreightTelemetry.StartEmbeddings(_deployment);
+        try
+        {
+            OpenAIEmbeddingCollection embeddings = await _client.GenerateEmbeddingsAsync(
+                inputs,
+                new EmbeddingGenerationOptions { Dimensions = _dimensions },
+                cancellationToken);
 
-        return new EmbeddingBatch(
-            embeddings.OrderBy(e => e.Index).Select(e => e.ToFloats().ToArray()).ToList(),
-            embeddings.Usage.InputTokenCount);
+            activity?.SetTag("gen_ai.usage.input_tokens", embeddings.Usage.InputTokenCount);
+            return new EmbeddingBatch(
+                embeddings.OrderBy(e => e.Index).Select(e => e.ToFloats().ToArray()).ToList(),
+                embeddings.Usage.InputTokenCount);
+        }
+        catch (Exception ex)
+        {
+            activity.SetError(ex);
+            throw;
+        }
     }
 }

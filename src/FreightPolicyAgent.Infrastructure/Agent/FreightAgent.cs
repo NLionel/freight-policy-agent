@@ -5,13 +5,14 @@ using FreightPolicyAgent.Core.Agent;
 using FreightPolicyAgent.Core.Policies;
 using FreightPolicyAgent.Core.Rating;
 using FreightPolicyAgent.Core.Tracking;
+using FreightPolicyAgent.Core.Usage;
+using FreightPolicyAgent.Infrastructure.AI;
 using FreightPolicyAgent.Infrastructure.Rag;
+using FreightPolicyAgent.Infrastructure.Telemetry;
 using Microsoft.Extensions.Logging;
 using Microsoft.SemanticKernel;
 using Microsoft.SemanticKernel.ChatCompletion;
 using Microsoft.SemanticKernel.Connectors.AzureOpenAI;
-// Alias: OpenAI.Chat also defines a ChatMessageContent type, which would clash with Semantic Kernel's
-using ChatTokenUsage = OpenAI.Chat.ChatTokenUsage;
 
 namespace FreightPolicyAgent.Infrastructure.Agent;
 
@@ -25,6 +26,7 @@ public sealed class FreightAgent(
     IShipmentRepository shipments,
     IPolicyRetriever retriever,
     TimeProvider timeProvider,
+    CostEstimator costEstimator,
     ILogger<FreightAgent> logger) : IFreightAgent
 {
     /// <summary>Model round trips per turn (each one may call several tools). Caps loops, latency and cost.</summary>
@@ -46,61 +48,79 @@ public sealed class FreightAgent(
         var trace = new AgentTurnTrace();
         var turnKernel = kernel.Clone();
         turnKernel.Plugins.AddFromObject(new FreightTools(rateCalculator, shipments, retriever, trace), FreightTools.PluginName);
-        turnKernel.AutoFunctionInvocationFilters.Add(new ToolCallFilter(trace, MaxModelRequests));
+        turnKernel.AutoFunctionInvocationFilters.Add(new ToolCallFilter(trace, MaxModelRequests, logger));
 
         var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
         var chatHistory = new ChatHistory(AgentPrompts.System(today));
-        foreach (var turn in history)
+        foreach (var previous in history)
         {
-            if (turn.Role == ChatRole.Assistant)
+            if (previous.Role == ChatRole.Assistant)
             {
-                chatHistory.AddAssistantMessage(turn.Content);
+                chatHistory.AddAssistantMessage(previous.Content);
             }
             else
             {
-                chatHistory.AddUserMessage(turn.Content);
+                chatHistory.AddUserMessage(previous.Content);
             }
         }
 
         chatHistory.AddUserMessage(message);
 
-        var chat = turnKernel.GetRequiredService<IChatCompletionService>();
-        var reply = await chat.GetChatMessageContentAsync(chatHistory, ExecutionSettings, turnKernel, cancellationToken);
+        // Semantic Kernel appends the intermediate messages of the turn after this point
+        var turnStart = chatHistory.Count;
+        ChatMessageContent? reply = null;
 
-        var toolCalls = trace.ToolCalls;
-        logger.LogInformation("Agent turn: {Count} tool calls ({Tools})", toolCalls.Count, toolCalls.Select(c => c.Name));
+        TokenUsage ReadUsage() =>
+            ChatUsage.Sum(chatHistory.Skip(turnStart).Concat(reply is null ? [] : [reply]))
+            + new TokenUsage(EmbeddingTokens: trace.EmbeddingTokens);
 
-        var usage = ReadUsage(reply);
+        using var turn = new TurnScope(TurnScope.Chat, costEstimator, ReadUsage);
+        try
+        {
+            var chat = turnKernel.GetRequiredService<IChatCompletionService>();
+            reply = await chat.GetChatMessageContentAsync(chatHistory, ExecutionSettings, turnKernel, cancellationToken);
+
+            var (answer, outcome) = BuildAnswer(reply, trace);
+            var toolCalls = trace.ToolCalls;
+            logger.LogInformation("Agent turn: {Count} tool calls ({Tools})", toolCalls.Count, string.Join(", ", toolCalls.Select(c => c.Name)));
+
+            turn.SetTag("freight.tool_calls", toolCalls.Count);
+            turn.Complete(outcome);
+
+            var usage = ReadUsage();
+            return new AgentReply(
+                answer with { Usage = usage, EstimatedCostUsd = costEstimator.Estimate(usage) },
+                toolCalls,
+                trace.StepLimitReached);
+        }
+        catch (Exception ex)
+        {
+            turn.Fail(ex);
+            throw;
+        }
+    }
+
+    private (PolicyAnswer Answer, string Outcome) BuildAnswer(ChatMessageContent reply, AgentTurnTrace trace)
+    {
         if (trace.StepLimitReached)
         {
             logger.LogWarning("Agent stopped after {Max} model requests", MaxModelRequests);
-            return new AgentReply(
-                new PolicyAnswer(AgentPrompts.StepLimitMessage, false, [], trace.Passages, reply.ModelId, usage),
-                toolCalls,
-                StepLimitReached: true);
+            return (new PolicyAnswer(AgentPrompts.StepLimitMessage, false, [], trace.Passages, reply.ModelId), "step_limit");
         }
 
-        var parsed = PolicyAnswerParser.Parse(reply.Content, trace.Passages, reply.ModelId, usage);
+        var parsed = PolicyAnswerParser.Parse(reply.Content, trace.Passages, reply.ModelId);
         if (parsed.InvalidOutput)
         {
             logger.LogWarning("The model returned an invalid answer payload");
-            return new AgentReply(
-                new PolicyAnswer(AgentPrompts.FallbackMessage, false, [], trace.Passages, reply.ModelId, usage),
-                toolCalls,
-                StepLimitReached: false);
+            return (new PolicyAnswer(AgentPrompts.FallbackMessage, false, [], trace.Passages, reply.ModelId), "invalid_output");
         }
 
         if (parsed.DroppedCitations.Count > 0)
         {
-            logger.LogWarning("Dropped citations to excerpts that were not retrieved: {Ids}", parsed.DroppedCitations);
+            // Count only: the dropped ids are text written by the model
+            logger.LogWarning("Dropped {Count} citations to excerpts that were not retrieved", parsed.DroppedCitations.Count);
         }
 
-        return new AgentReply(parsed.Answer, toolCalls, StepLimitReached: false);
+        return (parsed.Answer, parsed.Answer.Answered ? "answered" : "not_answered");
     }
-
-    // Usage of the last model request only; step 7 adds up every request of the turn with telemetry
-    private static TokenUsage? ReadUsage(ChatMessageContent reply) =>
-        reply.Metadata is not null && reply.Metadata.TryGetValue("Usage", out var value) && value is ChatTokenUsage usage
-            ? new TokenUsage(usage.InputTokenCount, usage.OutputTokenCount, usage.OutputTokenDetails?.ReasoningTokenCount ?? 0)
-            : null;
 }

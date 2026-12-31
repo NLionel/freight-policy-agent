@@ -31,7 +31,7 @@ if (args.Length > 0 && args[0].Equals("search", StringComparison.OrdinalIgnoreCa
     }
 
     var retriever = host.Services.GetRequiredService<IPolicyRetriever>();
-    var passages = await retriever.SearchAsync(query, top: 3);
+    var passages = (await retriever.SearchAsync(query, top: 3)).Passages;
 
     Console.WriteLine($"Query: {query}");
     foreach (var (passage, rank) in passages.Select((p, i) => (p, i + 1)))

@@ -30,8 +30,7 @@ public static class PolicyAnswerParser
     public static ParsedAnswer Parse(
         string? modelOutput,
         IReadOnlyList<PolicyPassage> retrieved,
-        string? model = null,
-        TokenUsage? usage = null)
+        string? model = null)
     {
         ArgumentNullException.ThrowIfNull(retrieved);
 
@@ -50,7 +49,7 @@ public static class PolicyAnswerParser
 
         if (payload is null || string.IsNullOrWhiteSpace(payload.Answer))
         {
-            return new ParsedAnswer(PolicyAnswer.NotFound(retrieved, model, usage), [], InvalidOutput: true);
+            return new ParsedAnswer(PolicyAnswer.NotFound(retrieved, model), [], InvalidOutput: true);
         }
 
         var byId = retrieved
@@ -62,7 +61,7 @@ public static class PolicyAnswerParser
         var citations = cited.Where(byId.ContainsKey).Select(id => byId[id]).ToList();
         var dropped = cited.Where(id => !byId.ContainsKey(id)).ToList();
 
-        var answer = new PolicyAnswer(payload.Answer.Trim(), payload.Answered, citations, retrieved, model, usage);
+        var answer = new PolicyAnswer(payload.Answer.Trim(), payload.Answered, citations, retrieved, model);
         return new ParsedAnswer(answer, dropped, InvalidOutput: false);
     }
 }

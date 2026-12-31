@@ -6,6 +6,7 @@ using FreightPolicyAgent.Core.Agent;
 using FreightPolicyAgent.Core.Policies;
 using FreightPolicyAgent.Core.Rating;
 using FreightPolicyAgent.Core.Tracking;
+using FreightPolicyAgent.Core.Usage;
 using FreightPolicyAgent.Infrastructure.Agent;
 using FreightPolicyAgent.Infrastructure.AI;
 using FreightPolicyAgent.Infrastructure.Data;
@@ -27,6 +28,11 @@ public static class DependencyInjection
         var options = configuration.GetSection(AzureAIOptions.SectionName).Get<AzureAIOptions>() ?? new AzureAIOptions();
         AzureAIOptions.EnsureValid(options);
         services.AddSingleton(options);
+
+        // Prices are optional: without them the app reports tokens only
+        var pricing = configuration.GetSection(PricingOptions.SectionName).Get<PricingOptions>() ?? new PricingOptions();
+        services.AddSingleton(pricing);
+        services.AddSingleton(new CostEstimator(pricing, options.ChatDeployment, options.EmbeddingDeployment));
 
         // Keyless: every client gets Entra ID tokens from the same credential
         TokenCredential credential = CreateCredential();
