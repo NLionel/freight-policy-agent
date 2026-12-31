@@ -54,10 +54,10 @@ public sealed class FreightTools(
         string query,
         CancellationToken cancellationToken = default)
     {
-        var passages = await retriever.SearchAsync(query, PolicyExcerptsPerSearch, cancellationToken);
-        trace.AddPassages(passages);
+        var result = await retriever.SearchAsync(query, PolicyExcerptsPerSearch, cancellationToken);
+        trace.AddSearch(result);
 
-        return passages.Select(p => new PolicyExcerpt(p.Chunk.Id, p.Chunk.Citation, p.Chunk.Content)).ToList();
+        return result.Passages.Select(p => new PolicyExcerpt(p.Chunk.Id, p.Chunk.Citation, p.Chunk.Content)).ToList();
     }
 }
 

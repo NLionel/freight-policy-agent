@@ -65,7 +65,7 @@ public class RagTests
     public async Task No_retrieved_excerpts_means_no_model_call()
     {
         var chat = new FakeChatCompletion("""{ "answer": "x", "answered": true, "citations": [] }""");
-        var answerer = new PolicyQuestionAnswerer(new FakeRetriever([]), chat, NullLogger<PolicyQuestionAnswerer>.Instance);
+        var answerer = new PolicyQuestionAnswerer(new FakeRetriever([]), chat, TestPricing.Estimator, NullLogger<PolicyQuestionAnswerer>.Instance);
 
         var answer = await answerer.AskAsync("Do you ship to Mars?");
 
@@ -79,7 +79,7 @@ public class RagTests
         var chat = new FakeChatCompletion("""
             { "answer": "Within 9 months of the delivery date.", "answered": true, "citations": ["POL-005-filing-deadline"] }
             """);
-        var answerer = new PolicyQuestionAnswerer(new FakeRetriever([FilingDeadline, ConcealedDamage]), chat, NullLogger<PolicyQuestionAnswerer>.Instance);
+        var answerer = new PolicyQuestionAnswerer(new FakeRetriever([FilingDeadline, ConcealedDamage]), chat, TestPricing.Estimator, NullLogger<PolicyQuestionAnswerer>.Instance);
 
         var answer = await answerer.AskAsync("How long do I have to file a claim?");
 

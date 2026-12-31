@@ -1,10 +1,11 @@
 using FreightPolicyAgent.Core.Policies;
+using FreightPolicyAgent.Core.Usage;
+using FreightPolicyAgent.Infrastructure.AI;
+using FreightPolicyAgent.Infrastructure.Telemetry;
 using Microsoft.Extensions.Logging;
 using Microsoft.SemanticKernel;
 using Microsoft.SemanticKernel.ChatCompletion;
 using Microsoft.SemanticKernel.Connectors.AzureOpenAI;
-// Alias: OpenAI.Chat also defines a ChatMessageContent type, which would clash with Semantic Kernel's
-using ChatTokenUsage = OpenAI.Chat.ChatTokenUsage;
 
 namespace FreightPolicyAgent.Infrastructure.Rag;
 
@@ -12,6 +13,7 @@ namespace FreightPolicyAgent.Infrastructure.Rag;
 public sealed class PolicyQuestionAnswerer(
     IPolicyRetriever retriever,
     IChatCompletionService chat,
+    CostEstimator costEstimator,
     ILogger<PolicyQuestionAnswerer> logger) : IPolicyQuestionAnswerer
 {
     /// <summary>Sections are short (~80 tokens), so 5 adds little cost and covers queries where keywords pull in near misses.</summary>
@@ -31,42 +33,56 @@ public sealed class PolicyQuestionAnswerer(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(question);
 
-        var passages = await retriever.SearchAsync(question, PassagesToRetrieve, cancellationToken);
-        logger.LogInformation("Retrieved {Ids}", passages.Select(p => p.Chunk.Id));
-
-        if (passages.Count == 0)
+        var usage = TokenUsage.None;
+        using var turn = new TurnScope(TurnScope.Ask, costEstimator, () => usage);
+        try
         {
-            // Nothing to ground on: do not call the model
-            return PolicyAnswer.NotFound(passages);
+            var search = await retriever.SearchAsync(question, PassagesToRetrieve, cancellationToken);
+            var passages = search.Passages;
+            usage += new TokenUsage(EmbeddingTokens: search.EmbeddingTokens);
+            logger.LogInformation("Retrieved {Ids}", string.Join(", ", passages.Select(p => p.Chunk.Id)));
+
+            if (passages.Count == 0)
+            {
+                // Nothing to ground on: do not call the model
+                turn.Complete("not_answered");
+                return WithUsage(PolicyAnswer.NotFound(passages), usage);
+            }
+
+            var history = new ChatHistory(PolicyPrompts.System);
+            history.AddUserMessage(PolicyPrompts.BuildUserMessage(question, passages));
+
+            var reply = await chat.GetChatMessageContentAsync(history, ExecutionSettings, cancellationToken: cancellationToken);
+            usage += ChatUsage.Sum([reply]);
+
+            var parsed = PolicyAnswerParser.Parse(reply.Content, passages, reply.ModelId);
+
+            if (parsed.InvalidOutput)
+            {
+                logger.LogWarning("The model returned an invalid answer payload");
+            }
+
+            if (parsed.DroppedCitations.Count > 0)
+            {
+                // Count only: the dropped ids are text written by the model
+                logger.LogWarning("Dropped {Count} citations to excerpts that were not retrieved", parsed.DroppedCitations.Count);
+            }
+
+            if (parsed.Answer is { Answered: true, Citations.Count: 0 })
+            {
+                logger.LogWarning("Answer marked as answered but without citations");
+            }
+
+            turn.Complete(parsed.InvalidOutput ? "invalid_output" : parsed.Answer.Answered ? "answered" : "not_answered");
+            return WithUsage(parsed.Answer, usage);
         }
-
-        var history = new ChatHistory(PolicyPrompts.System);
-        history.AddUserMessage(PolicyPrompts.BuildUserMessage(question, passages));
-
-        var reply = await chat.GetChatMessageContentAsync(history, ExecutionSettings, cancellationToken: cancellationToken);
-
-        var parsed = PolicyAnswerParser.Parse(reply.Content, passages, reply.ModelId, ReadUsage(reply));
-
-        if (parsed.InvalidOutput)
+        catch (Exception ex)
         {
-            logger.LogWarning("The model returned an invalid answer payload");
+            turn.Fail(ex);
+            throw;
         }
-
-        if (parsed.DroppedCitations.Count > 0)
-        {
-            logger.LogWarning("Dropped citations to excerpts that were not retrieved: {Ids}", parsed.DroppedCitations);
-        }
-
-        if (parsed.Answer is { Answered: true, Citations.Count: 0 })
-        {
-            logger.LogWarning("Answer marked as answered but without citations");
-        }
-
-        return parsed.Answer;
     }
 
-    private static TokenUsage? ReadUsage(ChatMessageContent reply) =>
-        reply.Metadata is not null && reply.Metadata.TryGetValue("Usage", out var value) && value is ChatTokenUsage usage
-            ? new TokenUsage(usage.InputTokenCount, usage.OutputTokenCount, usage.OutputTokenDetails?.ReasoningTokenCount ?? 0)
-            : null;
+    private PolicyAnswer WithUsage(PolicyAnswer answer, TokenUsage usage) =>
+        answer with { Usage = usage, EstimatedCostUsd = costEstimator.Estimate(usage) };
 }

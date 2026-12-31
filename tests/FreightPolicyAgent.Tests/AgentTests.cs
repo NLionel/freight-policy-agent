@@ -119,6 +119,7 @@ public class AgentTests
             new JsonShipmentRepository(TmsDataLoader.LoadShipments(TestData.RootPath)),
             new FakeRetriever([FilingDeadline]),
             time,
+            TestPricing.Estimator,
             NullLogger<FreightAgent>.Instance);
     }
 }

@@ -1,4 +1,5 @@
 using FreightPolicyAgent.Core.Policies;
+using FreightPolicyAgent.Core.Usage;
 
 namespace FreightPolicyAgent.Api;
 
@@ -17,7 +18,8 @@ public sealed record AskResponse(
     IReadOnlyList<CitationDto> Citations,
     IReadOnlyList<RetrievedDto> Retrieved,
     string? Model,
-    TokenUsage? Usage)
+    TokenUsage Usage,
+    decimal? EstimatedCostUsd)
 {
     public static AskResponse From(PolicyAnswer answer)
     {
@@ -29,6 +31,7 @@ public sealed record AskResponse(
             answer.Citations.Select(c => new CitationDto(c.Id, c.PolicyId, c.Section, c.SourceFile)).ToList(),
             answer.Retrieved.Select(p => new RetrievedDto(p.Chunk.Id, p.Score)).ToList(),
             answer.Model,
-            answer.Usage);
+            answer.Usage,
+            answer.EstimatedCostUsd);
     }
 }

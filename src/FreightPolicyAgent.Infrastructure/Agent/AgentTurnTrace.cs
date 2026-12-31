@@ -9,6 +9,7 @@ public sealed class AgentTurnTrace
     private readonly Lock _lock = new();
     private readonly List<PolicyPassage> _passages = [];
     private readonly List<ToolCallRecord> _toolCalls = [];
+    private int _embeddingTokens;
 
     public bool StepLimitReached { get; private set; }
 
@@ -34,11 +35,26 @@ public sealed class AgentTurnTrace
         }
     }
 
-    public void AddPassages(IEnumerable<PolicyPassage> passages)
+    /// <summary>Tokens spent on embedding the queries of every search_policies call of the turn.</summary>
+    public int EmbeddingTokens
     {
+        get
+        {
+            lock (_lock)
+            {
+                return _embeddingTokens;
+            }
+        }
+    }
+
+    public void AddSearch(PolicySearchResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+
         lock (_lock)
         {
-            _passages.AddRange(passages);
+            _passages.AddRange(result.Passages);
+            _embeddingTokens += result.EmbeddingTokens;
         }
     }
 

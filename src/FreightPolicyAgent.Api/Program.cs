@@ -1,12 +1,15 @@
 using FreightPolicyAgent.Api;
+using FreightPolicyAgent.Api.Telemetry;
 using FreightPolicyAgent.Core.Agent;
 using FreightPolicyAgent.Core.Policies;
+using FreightPolicyAgent.Core.Usage;
 using FreightPolicyAgent.Infrastructure;
 using Microsoft.SemanticKernel;
 using Microsoft.SemanticKernel.ChatCompletion;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.AddFreightTelemetry();
 builder.Services.AddProblemDetails();
 builder.Services.AddFreightPolicyAgent(builder.Configuration);
 builder.Services.AddTmsData(builder.Configuration);
@@ -15,6 +18,11 @@ builder.Services.AddFreightAgent();
 var app = builder.Build();
 
 app.UseExceptionHandler();
+
+if (!app.Services.GetRequiredService<CostEstimator>().HasPrices)
+{
+    app.Logger.LogWarning("Model prices are not configured: responses and telemetry will report tokens without a cost");
+}
 
 app.MapGet("/health", () => TypedResults.Ok(new { status = "ok" }));
 

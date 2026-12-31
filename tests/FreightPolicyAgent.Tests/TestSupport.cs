@@ -1,4 +1,5 @@
 using FreightPolicyAgent.Core.Policies;
+using FreightPolicyAgent.Core.Usage;
 using Microsoft.SemanticKernel;
 using Microsoft.SemanticKernel.ChatCompletion;
 
@@ -11,6 +12,25 @@ internal static class TestData
     public static string PoliciesPath => Path.Combine(RootPath, "policies");
 }
 
+internal static class TestPricing
+{
+    public const string ChatDeployment = "gpt-5-mini";
+    public const string EmbeddingDeployment = "text-embedding-3-small";
+
+    /// <summary>Round numbers, so the expected costs can be checked by hand.</summary>
+    public static CostEstimator Estimator { get; } = new(
+        new PricingOptions
+        {
+            Models =
+            {
+                [ChatDeployment] = new ModelPrice { InputPerMillion = 1m, CachedInputPerMillion = 0.1m, OutputPerMillion = 10m },
+                [EmbeddingDeployment] = new ModelPrice { InputPerMillion = 0.5m },
+            },
+        },
+        ChatDeployment,
+        EmbeddingDeployment);
+}
+
 internal sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
 {
     public override DateTimeOffset GetUtcNow() => utcNow;
@@ -18,12 +38,14 @@ internal sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
 
 internal sealed class FakeRetriever(IReadOnlyList<PolicyPassage> passages) : IPolicyRetriever
 {
+    public const int EmbeddingTokensPerSearch = 7;
+
     public List<string> Queries { get; } = [];
 
-    public Task<IReadOnlyList<PolicyPassage>> SearchAsync(string query, int top = 3, CancellationToken cancellationToken = default)
+    public Task<PolicySearchResult> SearchAsync(string query, int top = 3, CancellationToken cancellationToken = default)
     {
         Queries.Add(query);
-        return Task.FromResult<IReadOnlyList<PolicyPassage>>(passages.Take(top).ToList());
+        return Task.FromResult(new PolicySearchResult(passages.Take(top).ToList(), EmbeddingTokensPerSearch));
     }
 }
 

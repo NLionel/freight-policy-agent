@@ -1,5 +1,5 @@
 using FreightPolicyAgent.Core.Agent;
-using FreightPolicyAgent.Core.Policies;
+using FreightPolicyAgent.Core.Usage;
 
 namespace FreightPolicyAgent.Api;
 
@@ -52,7 +52,8 @@ public sealed record ChatResponse(
     IReadOnlyList<ToolCallDto> ToolCalls,
     bool StepLimitReached,
     string? Model,
-    TokenUsage? LastRequestUsage)
+    TokenUsage Usage,
+    decimal? EstimatedCostUsd)
 {
     public static ChatResponse From(AgentReply reply)
     {
@@ -66,6 +67,7 @@ public sealed record ChatResponse(
             reply.ToolCalls.Select(t => new ToolCallDto(t.Name, t.Arguments, t.DurationMs)).ToList(),
             reply.StepLimitReached,
             answer.Model,
-            answer.Usage);
+            answer.Usage,
+            answer.EstimatedCostUsd);
     }
 }

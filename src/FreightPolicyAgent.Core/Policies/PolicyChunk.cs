@@ -21,7 +21,10 @@ public sealed record PolicyChunk(
 
 public sealed record PolicyPassage(PolicyChunk Chunk, double Score);
 
+/// <summary>Passages plus the tokens spent on embedding the query, so the caller can add them to its turn.</summary>
+public sealed record PolicySearchResult(IReadOnlyList<PolicyPassage> Passages, int EmbeddingTokens);
+
 public interface IPolicyRetriever
 {
-    Task<IReadOnlyList<PolicyPassage>> SearchAsync(string query, int top = 3, CancellationToken cancellationToken = default);
+    Task<PolicySearchResult> SearchAsync(string query, int top = 3, CancellationToken cancellationToken = default);
 }

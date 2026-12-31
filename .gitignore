@@ -488,3 +488,6 @@ $RECYCLE.BIN/
 
 # Local environment outputs
 infra/*.local.json
+
+# Delivery packages
+*.zip
